@@ -72,7 +72,7 @@ dependencyResolutionManagement {
 
 // 您的 app/build.gradle
 dependencies {
-    implementation 'cora:android-sdk:1.3.0'
+    implementation 'cora:android-sdk:1.2.0'
 }
 ```
 
@@ -327,20 +327,6 @@ implementation 'com.google.android.gms:play-services-ads-identifier:{version}'
 - 沒有加相依時，SDK 不送 GAID（不會 crash）。
 - 使用者在系統設定**限制廣告追蹤**時，**不送** GAID。
 - 使用者重設廣告 ID 或切換個人化廣告後，呼叫 `CORA.refreshDeviceIdentity()` 讓 SDK 重新回報。
-
-### 5.1.1 Play Integrity 平台證明（選用）
-
-SDK 不強制相依 Play Integrity。要讓這台裝置的請求升到 `attested`（SPEC-027 §5.5），App 需加入相依：
-
-```groovy
-implementation 'com.google.android.play:integrity:1.4.0'
-```
-
-行為：
-
-- 沒有加相依、沒有 Play 服務、後台沒設定 Cloud 專案號碼（`GET /api/v1/sdk/config` 的 `attestation.play_integrity_cloud_project_number`）或任何一步失敗時，SDK 靜默略過，等級停在 `bound`，不影響其他功能。
-- 失敗以指數退避重試（1 分鐘起，上限 24 小時）；裝置憑證 24 小時，到期前 1 小時背景換新。
-- 不需要任何程式碼或 Manifest 設定。
 
 ### 5.2 跨 App 共用 cora_id
 

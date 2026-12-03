@@ -1,0 +1,97 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "cora",
+    "module": "android-sdk",
+    "version": "1.2.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.6"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "1.9.25"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "android-sdk-1.2.0.aar",
+          "url": "android-sdk-1.2.0.aar",
+          "size": 974881,
+          "sha512": "9c1c06d9dff579855854034ece4c02f2f4c9acc96a7314ad5f2b29f5ec0d009327cfb4937fa1148b55fe28bb1568f5ba71187793981c66f27815ec5af0f3f686",
+          "sha256": "d097aeb8bc26949565f5757cb5eddf9351990d49ecffb4c432f601a7427f4e3d",
+          "sha1": "6bcde5f0d1406e74a7b249402f7ed95857bcb490",
+          "md5": "b8254f16c546f461dbb8a957f8cc2d4c"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.7.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.8.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.6.3"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "1.9.25"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "android-sdk-1.2.0.aar",
+          "url": "android-sdk-1.2.0.aar",
+          "size": 974881,
+          "sha512": "9c1c06d9dff579855854034ece4c02f2f4c9acc96a7314ad5f2b29f5ec0d009327cfb4937fa1148b55fe28bb1568f5ba71187793981c66f27815ec5af0f3f686",
+          "sha256": "d097aeb8bc26949565f5757cb5eddf9351990d49ecffb4c432f601a7427f4e3d",
+          "sha1": "6bcde5f0d1406e74a7b249402f7ed95857bcb490",
+          "md5": "b8254f16c546f461dbb8a957f8cc2d4c"
+        }
+      ]
+    }
+  ]
+}
