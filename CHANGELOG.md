@@ -6,6 +6,26 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
+### Added
+- 裝置類型新增電視：Android TV（電視模式）上 `CampaignDevice` 回 `TV`、事件帶 `device_form: "tv"`（App 事件 context 1-1-0）。`CampaignDevice` 新增值，App 端若對它做完整列舉的 `when` 需補上 `TV`
+- 裝置綁定（SPEC-027 B2）：保存後端 `GET /api/v1/identity` 核發的 install secret（與 `cora_id` 同一個加密儲存），之後每個帶 `X-Cora-Client-Id` 的請求加上 `X-Cora-Install-Secret`。本機有 `cora_id` 但還沒有 secret 時（從 1.2.0 或更早版本升級），`GET /api/v1/identity` 另帶 `X-Cora-Device-Key` 認領原本的 `cora_id`。App 不需要任何設定，也沒有讀取 secret 的公開 API
+- collect / opt-in / anonymize 收到 403 `IDENTITY_DEVICE_NOT_BOUND` 時，自動呼叫一次 `GET /api/v1/identity` 取得或更新 secret 後重送一次；後端改發新 `cora_id` 時一併採用
+
+- 行銷活動支援 Android TV 遙控器（SPEC-010 §4.4.6）：電視上活動出現即取得焦點且焦點不會移出活動，初始焦點依序為 CTA → 整張可點卡片 → Email 輸入框 → 關閉鈕；`DPAD_CENTER` / `ENTER` / `NUMPAD_ENTER` / `BUTTON_A` 等同點擊，`BACK` / `BUTTON_B` / `ESCAPE` 等同關閉鈕（系統鍵盤開著時先收鍵盤）；輪播左右鍵切換、圓點可取得焦點、焦點在輪播時暫停自動輪播；焦點元件加 2dp 外框並放大 1.05 倍；關閉後焦點還給出現前的元件
+
+- 平台證明（SPEC-027 B4）：App 有加入 `com.google.android.play:integrity` 時，SDK 以 Play Integrity Standard API 向後端換取 24 小時的裝置憑證（`X-Cora-Device-Token`，只送往設定的 API origin，加密存放，到期前背景換新，`reset()` 清除）。沒有套件、沒有 Cloud 專案號碼（`GET /api/v1/sdk/config` 的 `attestation.play_integrity_cloud_project_number`）或失敗時靜默略過
+
+### Changed
+- 改以編譯後的 AAR 發佈在公開 repo 的 `maven/` 目錄，Gradle 改用 `https://raw.githubusercontent.com/tvbstw/sdk-cora-android/main/maven`，不再需要 GitHub Packages 的 token；座標 `cora:android-sdk` 不變
+- `GET /api/v1/identity` 一次只送一個，後一個等前一個的回應寫入本機後才送出（輪替期間並行會讓先存到的 secret 被撤銷）
+- `reset()` 會連同 install secret 一起清除
+
+### Fixed
+- 手機上活動顯示中按返回鍵（含預測性返回）改為先關閉活動，不再讓 Activity 直接退出
+- anonymize 收到非 2xx 回應時改回傳 `CORAError.ApiError`（含伺服器錯誤碼），不再丟出讀取回應的 IOException
+
 ## [1.2.0] - 2026-11-29
 
 ### Added
@@ -16,7 +36,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 - `firebase-messaging` 以 `compileOnly` 參考，SDK 不會把 Firebase 帶進 App；沒有 Firebase 的 App 照常運作
-- 手動 `setPushToken("")` 清除後，自動收集不會把同一個 token 填回去，直到 token 改變或 App 再手動設定
+- 手動 `setPushToken("")` 清除後，自動收集不會把清除當下已知的 token（已存的與最後一次自動取得的）填回去；清除前從沒取得過 token 時，清除後自動取得的第一個也不寫入。直到出現與這些都不同的 token，或 App 再手動設定
 
 ## [1.1.0] - 2026-11-25
 

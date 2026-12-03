@@ -72,7 +72,7 @@ dependencyResolutionManagement {
 
 // 您的 app/build.gradle
 dependencies {
-    implementation 'cora:android-sdk:1.2.0'
+    implementation 'cora:android-sdk:1.3.0'
 }
 ```
 
@@ -328,6 +328,20 @@ implementation 'com.google.android.gms:play-services-ads-identifier:{version}'
 - 使用者在系統設定**限制廣告追蹤**時，**不送** GAID。
 - 使用者重設廣告 ID 或切換個人化廣告後，呼叫 `CORA.refreshDeviceIdentity()` 讓 SDK 重新回報。
 
+### 5.1.1 Play Integrity 平台證明（選用）
+
+SDK 不強制相依 Play Integrity。要讓這台裝置的請求升到 `attested`（SPEC-027 §5.5），App 需加入相依：
+
+```groovy
+implementation 'com.google.android.play:integrity:1.4.0'
+```
+
+行為：
+
+- 沒有加相依、沒有 Play 服務、後台沒設定 Cloud 專案號碼（`GET /api/v1/sdk/config` 的 `attestation.play_integrity_cloud_project_number`）或任何一步失敗時，SDK 靜默略過，等級停在 `bound`，不影響其他功能。
+- 失敗以指數退避重試（1 分鐘起，上限 24 小時）；裝置憑證 24 小時，到期前 1 小時背景換新。
+- 不需要任何程式碼或 Manifest 設定。
+
 ### 5.2 跨 App 共用 cora_id
 
 Android 沒有跨 App 共用 `cora_id` 的機制：不同 App 各自持有獨立的 `cora_id`，之後靠登入（`collect`）收斂。
@@ -455,6 +469,25 @@ SDK 不會自己監聽捲動，**沒有呼叫 `reportScroll`，以「捲動深�
 |---|---|
 | `_blank`（預設） | 以 Custom Tabs 開啟（瀏覽器不支援時退回一般瀏覽器）；若為 CORA 管理的品牌網域，會自動帶入訪客身分 |
 | `_self` | 交給 App：設定 `CORACampaignCenter.onCampaignLink = { url -> ... }`，由您的路由處理 |
+
+### 6.4 Android TV 遙控器與返回鍵
+
+SDK 以系統的 UI 模式（`UiModeManager.currentModeType == UI_MODE_TYPE_TELEVISION`）判斷是否在 Android TV 上；電視上的活動完全用 D-pad 遙控器操作：
+
+| 遙控器 | 行為 |
+|---|---|
+| 出現時 | 活動立即取得焦點，依序落在 CTA 按鈕 → 整張可點的卡片 → Email 輸入框 → 關閉鈕；焦點不會移出活動回到 App |
+| 方向鍵 | 在活動內移動焦點；輪播圖片上按左右鍵切換上一張 / 下一張（到頭循環），按下移到圓點、按上移到關閉鈕 |
+| `DPAD_CENTER`、`ENTER`、`NUMPAD_ENTER`、`BUTTON_A` | 等同點擊目前的焦點；點擊事件與手機相同 |
+| `BACK`、`BUTTON_B`、`ESCAPE` | 等同按關閉鈕（發 `campaign_dismissed`、套用頻率上限）；系統鍵盤開著時先收鍵盤，不關閉活動 |
+
+- 取得焦點的元件會加上 2dp 外框（顏色取 CTA 底色，沒有 CTA 時為白色）並放大 1.05 倍。
+- 焦點停在輪播上時暫停自動輪播，移到關閉鈕後恢復。
+- 活動關閉後，焦點回到活動出現前 App 的焦點元件；該元件已不在畫面上時交給系統決定。
+- 電視沒有內建瀏覽器：`_self` 連結仍先交給 `onCampaignLink`；沒有設定或其他開啟方式時以 `ACTION_VIEW` 交給系統，沒有 App 能開啟就略過，不顯示錯誤，點擊事件照常送出。
+- 電視上沒有捲動頁面，以捲動深度為顯示時機的活動不會出現。
+
+**手機與平板**只有返回鍵有變化：活動顯示中按返回鍵（含預測性返回手勢）會先關閉活動，不會讓 Activity 先退出；再按一次才交給 App。觸控與焦點行為不變。
 
 ---
 
