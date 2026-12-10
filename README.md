@@ -235,19 +235,19 @@ CORA.appendUserAttribute("interests", "sports")                     // 附加到
 ### 3.5 optIn（管道同意）
 
 ```kotlin
-CORA.optIn(channel = "push", optIn = true) { result ->
+CORA.optIn(channel = "sms", optIn = true) { result ->
     // CORAOptInResult.Success(channel, optIn) / CORAOptInResult.Failure(error)
 }
 ```
 
 | 參數 | 說明 |
 |---|---|
-| `channel` | `push` / `line` / `email` / `sms` |
+| `channel` | `line` / `email` / `sms`。`push` 會直接回 `Failure`（`IDENTITY_INVALID_CHANNEL`）：App Push 只看系統通知權限，沒有推播同意 |
 | `optIn` | 預設 `true` |
 | `source` | 預設 `sdk`；明確訂閱用 `inline:<brand>:<campaign_id>` 或 `survey:<brand>:<campaign_id>` |
 | `consentText` | 當時顯示給訪客的同意文字；`inline:*` / `survey:*` 必填 |
 
-> **Email 的語意**：`channel` 為 `email` 且 `optIn: false` 時，等同「退訂這個品牌的所有 Email」（品牌由 write key／App 註冊對應，對不到品牌則退訂所有品牌）；不再寫入 Email 同意紀錄，`optIn: true` 也不會讓人進入寄送名單，訂閱電子報請走名單訂閱。`push` / `line` / `sms` 維持原本的同意語意。
+> **Email 的語意**：`channel` 為 `email` 且 `optIn: false` 時，等同「退訂這個品牌的所有 Email」（品牌由 write key／App 註冊對應，對不到品牌則退訂所有品牌）；不再寫入 Email 同意紀錄，`optIn: true` 也不會讓人進入寄送名單，訂閱電子報請走名單訂閱。`line` / `sms` 維持原本的同意語意。
 
 callback 在 Main thread 執行。
 
@@ -370,7 +370,7 @@ class MainActivity : AppCompatActivity() {
 - 每種 token 分開保存、分開回報（`fcm`、`fcm_fid`、`expo`），並標明是自動取得（`auto`）或 App 傳入（`manual`）。
 - token 與系統通知權限（`granted` / `denied` / `not_determined`）隨裝置識別碼一起回報；任一變更即再回報一次。App 回到前景時 SDK 會重讀權限。
 - Android 13 以上，通知被關閉且此安裝從未看過開啟狀態時回報 `not_determined`（SDK 無法分辨「還沒問」與「拒絕」）；曾開啟後關閉回報 `denied`。
-- 權限為 granted 時 SDK 自動呼叫 `optIn(channel = "push")` 一次；權限被關閉**不會**寫入 `optIn = false`。App 內有「不接收行銷推播」開關時，自行呼叫 `CORA.optIn("push", optIn = false)`。
+- 系統通知權限就是推播開關：權限為 granted 且有有效 token 的裝置就收得到 CORA 推播，SDK 不另外寫推播同意。App 內有「接收行銷推播」開關時，見下方「App Store / 同意與退訂」。
 - `handleNotificationIntent` 只處理帶有 `cora.message_id` 的通知，同一個 intent 只處理一次；會送出 `notification_click`，再呼叫點擊回呼（主執行緒）。沒有註冊回呼時只送事件。回呼請在轉交 intent 之前註冊。
 
 #### 手動傳入 token
@@ -385,7 +385,7 @@ CORA.setPushToken("")                                      // 這台裝置不要
 ```
 
 - 手動傳入與自動取得的同種 token 以**最後寫入**為準；SDK 自己去重，沒變不會重報。
-- 傳 `""` 會清除伺服器上該種 token，且自動收集不會把同一個 token 填回去，直到 token 改變或 App 再傳新值。這個狀態綁在裝置上，`anonymize` / `reset` 後仍保留，所以**登出時不要傳 `""`**，否則下一位使用者也收不到；App 內的「不接收行銷推播」開關請用 `optIn(channel = "push", optIn = false)`。
+- 傳 `""` 會清除伺服器上該種 token，且自動收集不會把同一個 token 填回去，直到 token 改變或 App 再傳新值。這個狀態綁在裝置上，`anonymize` / `reset` 後仍保留，所以**登出時不要傳 `""`**，否則下一位使用者也收不到。App 內的「接收行銷推播」開關是這台裝置的設定，關閉時正好用 `""` 清除。
 - SDK 不註冊 `FirebaseMessagingService`（一個 App 只有一個收得到事件，不能搶 App 的）；token 換新時最晚在下次啟動或回到前景時補報。想立即回報，可在 App 自己的 `onNewToken` 呼叫 `CORA.setPushToken(token)`。
 - App 關閉 FCM 自動初始化（`FirebaseMessaging.isAutoInitEnabled = false`，常見於等使用者同意）時，SDK 不會自動取 FCM token / FID，避免替 App 向 Firebase 註冊；取得同意後由 App 自己呼叫 `CORA.setPushToken`（或重新開啟 auto-init，下次啟動或回到前景時 SDK 就會自動取）。
 - Android 6.0 裝置可能取不到 FCM token（FCM 需要 Android 7.0 以上且有 Play 商店），屬預期。
@@ -419,7 +419,20 @@ override fun onMessageReceived(message: RemoteMessage) {
 
 #### App Store / 同意與退訂
 
-行銷推播必須在 App 畫面上以同意文字明確取得同意，且 App 內要能退訂（App Store Review Guideline 4.5.4；Android 上架同樣建議照做）。CORA 在權限為 granted 時自動 `optIn("push")`，不會檢查 App 是否顯示過同意文字——這是上線前提，由品牌 App 負責，並提供 App 內退訂開關，關閉時呼叫 `CORA.optIn("push", optIn = false)`。
+行銷推播必須在 App 畫面上以同意文字明確取得同意，且 App 內要能退訂（App Store Review Guideline 4.5.4；Android 上架同樣建議照做）。CORA 只看系統通知權限與 token，不會檢查 App 是否顯示過同意文字——這是上線前提，由品牌 App 負責，並提供 App 內「接收行銷推播」開關。使用者關掉時把 App 用到的每一種 token 都清掉；再打開時，對關掉時清掉的每一種 token 用 `setPushToken` 手動傳回目前的值（自動收集不會解除 `""` 的清除）：
+
+```kotlin
+// 關閉
+CORA.setPushToken("")
+CORA.setPushToken("", CORAPushProvider.FCM_FID)
+CORA.setPushToken("", CORAPushProvider.EXPO)   // 有用 Expo token 時
+// 重新開啟（關閉時清掉的每一種）
+CORA.setPushToken(fcmToken)
+CORA.setPushToken(fid, CORAPushProvider.FCM_FID)
+CORA.setPushToken(expoToken, CORAPushProvider.EXPO)   // 有用 Expo token 時
+```
+
+`CORA.optIn("push", …)` 已不再接受。1.3.0 與更早的版本會在權限 granted 時寫入推播同意；後端改為只看通知權限後不再讀取它，所以這版 SDK 要在後端更新之後才發佈。
 
 ---
 
