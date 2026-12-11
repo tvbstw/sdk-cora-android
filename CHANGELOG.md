@@ -6,6 +6,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
 ### Added
 - `CORA.setScreen` 新增 `properties` 參數，可把自訂屬性（例如 `content_title`、`content_id`）帶進該次 `page_view`。SDK 自有欄位（`url`、`path`、`screen`、`page_location`、`page_path`、`page_referrer`）不會被覆寫，`page_title` 帶非空字串時取代預設標題，`category` 參數優先於 `properties` 內的 `category`。保留舊的四參數簽章，Java 與已編譯的呼叫端不受影響
 
