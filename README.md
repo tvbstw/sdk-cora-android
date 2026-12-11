@@ -282,7 +282,17 @@ CORA.setScreen("ArticleDetail", path = "12345", params = mapOf("from" to "push")
 | `name` | 畫面名稱，會正規化為 snake_case |
 | `path` | 選填子路徑（例如文章 ID） |
 | `params` | 選填 query 參數 |
-| `category` | 選填內容分類 |
+| `category` | 選填內容分類；與 `properties` 內的 `category` 同時存在時以此參數為準 |
+| `properties` | 選填自訂屬性（`Map<String, Any?>`），併入該次 `page_view`，值的型別規則同 `track()` |
+
+```kotlin
+CORA.setScreen(
+    "ArticleDetail",
+    properties = mapOf("content_title" to "標題", "content_id" to "12345", "content_tags" to listOf("a", "b")),
+)
+```
+
+`url`、`path`、`screen`、`page_location`、`page_path`、`page_referrer` 由 SDK 填入，`properties` 內的同名 key 會被丟棄；`page_title` 帶非空字串時取代預設標題（預設為畫面名稱）；空字串 key 會被略過。2 秒內相同偽網址的重複呼叫仍只送第一次。
 
 **Jetpack Compose（單 Activity、多畫面）與 Fragment 切換必須手動呼叫 `setScreen`**：自動 page_view 以 Activity 為單位，不會偵測 Compose 內的畫面切換（例如在各畫面的 `LaunchedEffect(Unit)` 呼叫）。
 
