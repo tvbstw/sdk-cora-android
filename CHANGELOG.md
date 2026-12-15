@@ -6,6 +6,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-14
+
+### Removed
+- install 回報不再送舊欄位 `push_token`，只送 `push_tokens`（後端自 SPEC-003 v0.19.20 起以 `push_tokens` 為準，同帶時忽略 `push_token`）；升級後第一次啟動會重報一次 install（fingerprint 改變）
+
+### Fixed
+- 裝置同時連著 Wi-Fi 與行動網路時，其中一條斷開不再讓 SDK 誤判為離線；只有最後一條網路斷開才視為離線。先前會卡在離線直到 App 重啟，期間事件、推播點擊、會員資料與推播 token 都停在佇列
+
 ## [1.4.0] - 2026-12-12
 
 ### Added
@@ -13,9 +21,6 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 - 不再於通知權限 granted 時自動寫入推播同意；`optIn` 不再接受 `push`（回 `Failure`，`IDENTITY_INVALID_CHANNEL`）。App Push 只看系統通知權限與 token，App 內的「接收行銷推播」開關被使用者關掉時，改為對每一種 token 呼叫 `setPushToken("")`，再打開時傳回 token（SPEC-011-app-push-gaps §4.4）
-
-### Fixed
-- 裝置同時連著 Wi-Fi 與行動網路時，其中一條斷開不再讓 SDK 誤判為離線；只有最後一條網路斷開才視為離線。先前會卡在離線直到 App 重啟，期間事件、推播點擊、會員資料與推播 token 都停在佇列
 
 ## [1.3.0] - 2026-12-03
 
