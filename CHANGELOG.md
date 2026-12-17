@@ -6,6 +6,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-17
+
+### Added
+- `anonymize(forgetDevice = true)`：登出後產生完全獨立的新 profile，不會再依裝置特徵連回登出前的 profile；預設 `false`，行為與先前一致
+
 ## [1.4.1] - 2026-12-14
 
 ### Removed

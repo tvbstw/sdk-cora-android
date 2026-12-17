@@ -218,9 +218,17 @@ CORA.collect(email = "user@example.com", memberId = "{member_id}") { result ->
 
 ```kotlin
 CORA.anonymize { result -> /* 同 collect 的 CORAOperationResult */ }
+CORA.anonymize(forgetDevice = true) { result -> /* 同上 */ }
 ```
 
 登出後 `cora_id` 會更換。已開著的 WebView 頁面請重新載入，才會套用新身分（見 [§7](#7-webview)）。
+
+為了維持跨工作階段的辨識率，登出後仍可能依裝置層級的特徵，把之後的活動（例如重新開啟 App，或在同一台裝置登入其他帳號）連回登出前的 profile。
+
+需要讓登出後的使用者成為完全獨立的新 profile 時，傳入 `forgetDevice` 為 `true`。適用於多人共用的裝置，或 App 支援在同一台裝置切換帳號的情境：
+
+- 這台裝置之後不會再依裝置特徵連回先前的 profile。
+- 原使用者再次登入時，仍會依帳號回到原本的 profile。
 
 ### 3.4 使用者屬性
 
