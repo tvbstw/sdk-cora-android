@@ -372,9 +372,6 @@ App 已整合 Firebase（含 OneSignal 5.11 以上、Braze、`expo-notifications
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CORA.setNotificationClickHandler { clickType, clickTarget ->
-            // clickType 為 "deeplink" 或 "url"；怎麼開由 App 決定，SDK 不會自己開頁
-        }
         CORA.handleNotificationIntent(intent)
     }
 
@@ -389,7 +386,45 @@ class MainActivity : AppCompatActivity() {
 - token 與系統通知權限（`granted` / `denied` / `not_determined`）隨裝置識別碼一起回報；任一變更即再回報一次。App 回到前景時 SDK 會重讀權限。
 - Android 13 以上，通知被關閉且此安裝從未看過開啟狀態時回報 `not_determined`（SDK 無法分辨「還沒問」與「拒絕」）；曾開啟後關閉回報 `denied`。
 - 系統通知權限就是推播開關：權限為 granted 且有有效 token 的裝置就收得到 CORA 推播，SDK 不另外寫推播同意。App 內有「接收行銷推播」開關時，見下方「App Store / 同意與退訂」。
-- `handleNotificationIntent` 只處理帶有 `cora.message_id` 的通知，同一個 intent 只處理一次；會送出 `notification_click`，再呼叫點擊回呼（主執行緒）。沒有註冊回呼時只送事件。回呼請在轉交 intent 之前註冊。
+- `handleNotificationIntent` 只處理帶有 `cora.message_id` 的通知，同一個 intent 只處理一次；會送出 `notification_click`，再呼叫點擊回呼（主執行緒）。沒有註冊回呼時只送事件。
+
+#### 點擊處理
+
+SDK 不開頁（SPEC-011-app-push-gaps G18），點擊目標交給 App 的回呼。回呼要在 `Application.onCreate`（或啟動 Activity 的 `onCreate`、早於 `handleNotificationIntent`）註冊，不要放到登入後或某個畫面；註冊前發生的點擊不會補送給回呼。
+
+```kotlin
+class MyApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val appLinkHosts = setOf("www.example.com", "m.example.com")
+        CORA.setNotificationClickHandler { _, clickTarget ->
+            val uri = Uri.parse(clickTarget)
+            when {
+                uri.scheme == "https" && uri.host in appLinkHosts ->
+                    AppRouter.open(this, uri)   // 自家網域：與處理 App Link intent 同一段路由
+                uri.scheme == "myapp" ->
+                    AppRouter.open(this, uri)   // 自訂 scheme
+                else -> runCatching {           // 其他網域：外部瀏覽器，或改用 Custom Tabs
+                    startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+    }
+}
+```
+
+`AppRouter` 代表 App 自己的頁面路由，網域與 scheme 換成 App 實際使用的值。從 `Application` 開 Activity 要加 `FLAG_ACTIVITY_NEW_TASK`。
+
+- 依 `clickTarget` 的 scheme 與網域分流，不要只看 `clickType`：選「Deep link」的任務也可以填 https 網址。
+
+#### App Push 點擊連結上線檢查
+
+行銷人員在任務選「網址」時，後台會提示「品牌 App 有支援 App Link 時會直接開啟 App 內頁」。這要以下四項都做到才成立：
+
+1. **網站驗證檔**：`https://<網域>/.well-known/assetlinks.json` 直接回 JSON（不經轉址），列出 App 的 package name 與簽章憑證 SHA-256 指紋（用 Play 應用程式簽署時，取 Play Console 上的那一組）。
+2. **intent-filter**：`AndroidManifest.xml` 中，接收連結的 Activity 加上 `android:autoVerify="true"`，含 `VIEW`、`DEFAULT`、`BROWSABLE` 與 `https` + 每個推播會用到的網域。安裝後用 `adb shell pm get-app-links <package>` 確認網域狀態是 `verified`。
+3. **回呼**：照上方範例分三種情況，並在 App 啟動時註冊。
+4. **實機測試**：請行銷人員用後台「送出測試」發到測試裝置，在 App **已關閉**、**在背景**、**在前景**三種狀態各點一次，確認都開到 App 內頁，且後台收到 `notification_click`。前景時 App 要自己顯示通知（見下方「前景顯示」）。
 
 #### 手動傳入 token
 
